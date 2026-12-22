@@ -2,10 +2,10 @@ export type Product = {
     id: string;
     name: string;
     description: string | null;
-    price: number,
+    price: number | string,
     stock: number;
     category: string;
     isActive: boolean;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
