@@ -1,16 +1,21 @@
+"use client";
+
 import Link from "next/link";
-import { Product } from "@/types/product";
+import type { ReactNode } from "react";
+import type { Product } from "@/types/product";
 import styles from "./ProductCard.module.css";
 
 type ProductProps = {
   product: Product;
+  children?: ReactNode;
 };
 
-export default function ProductCard({ product }: ProductProps) {
+export default function ProductCard({ product, children }: ProductProps) {
   return (
     <div className={styles.card}>
       <div className={styles.header}>
         <h2 className={styles.title}>{product.name}</h2>
+
         <span
           className={`${styles.badge} ${
             product.isActive ? styles.active : styles.inactive
@@ -31,9 +36,13 @@ export default function ProductCard({ product }: ProductProps) {
         <p className={styles.stock}>Stock: {product.stock}</p>
       </div>
 
-      <Link href={`/products/${product.id}`} className={styles.link}>
-        View details
-      </Link>
+      <div>
+        <Link href={`/products/${product.id}`}>
+          View details
+        </Link>
+
+        {children}
+      </div>
     </div>
   );
 }

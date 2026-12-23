@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export type ProductFormValues = {
   name: string;
@@ -8,7 +8,7 @@ export type ProductFormValues = {
   price: string;
   stock: string;
   category: string;
-  isActive: boolean;
+  isActive?: boolean;
 };
 
 export type ProductFormPayload = {
@@ -17,7 +17,7 @@ export type ProductFormPayload = {
   price: number;
   stock?: number;
   category: string;
-  isActive: boolean;
+  isActive?: boolean;
 };
 
 type ProductFormProps = {
@@ -33,7 +33,6 @@ const DEFAULT_VALUES: ProductFormValues = {
   price: "",
   stock: "",
   category: "",
-  isActive: true,
 };
 
 export default function ProductForm({
@@ -48,13 +47,6 @@ export default function ProductForm({
   });
   const [formError, setFormError] = useState("");
 
-  useEffect(() => {
-    setValues({
-      ...DEFAULT_VALUES,
-      ...initialValues,
-    });
-  }, [initialValues]);
-
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError("");
@@ -62,16 +54,6 @@ export default function ProductForm({
     const trimmedName = values.name.trim();
     const trimmedCategory = values.category.trim();
     const parsedPrice = Number(values.price);
-
-    if (!trimmedName) {
-      setFormError("Product name is required.");
-      return;
-    }
-
-    if (!trimmedCategory) {
-      setFormError("Category is required.");
-      return;
-    }
 
     if (values.price.trim() === "" || Number.isNaN(parsedPrice)) {
       setFormError("Price must be a valid number.");
@@ -82,8 +64,11 @@ export default function ProductForm({
       name: trimmedName,
       price: parsedPrice,
       category: trimmedCategory,
-      isActive: values.isActive,
     };
+
+    if (values.isActive !== undefined) {
+      payload.isActive = values.isActive;
+    }
 
     const trimmedDescription = values.description.trim();
     if (trimmedDescription !== "") {
@@ -209,7 +194,7 @@ export default function ProductForm({
         <input
           id="product-is-active"
           type="checkbox"
-          checked={values.isActive}
+          checked={values.isActive ?? false}
           onChange={(e) =>
             setValues((prev) => ({ ...prev, isActive: e.target.checked }))
           }
@@ -219,6 +204,9 @@ export default function ProductForm({
           Active
         </label>
       </div>
+      <p className="-mt-3 text-xs text-slate-500">
+        Leave unchecked to use the server default.
+      </p>
 
       <button
         type="submit"

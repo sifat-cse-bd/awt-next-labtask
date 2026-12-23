@@ -1,74 +1,56 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import api from "@/lib/api";
+import api, { errorMessages } from "@/lib/api";
 import type { Product } from "@/types/product";
-
-function formatDate(value?: string) {
-  if (!value) return "N/A";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "N/A";
-
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
+import ToggleButton from "@/custom_components/ToggleButton";
+import PriceStockForm from "@/custom_components/PriceStockForm";
 
 export default function ProductDetailPage() {
+  return (
+    <Suspense fallback={<p>Loading product...</p>}>
+      <ProductDetailContent />
+    </Suspense>
+  );
+}
+
+function ProductDetailContent() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    if (!id) return;
-
     let active = true;
 
-    const fetchProduct = async () => {
-      try {
-        setLoading(true);
+    api
+      .get<Product | { data: Product }>(`/products/${id}`)
+      .then((response) => {
+        if (!active) return;
+        const data = "data" in response.data ? response.data.data : response.data;
+        setProduct(data);
         setError("");
-
-        const response = await api.get(`/products/${id}`);
-        const data = response.data?.data ?? response.data;
-
-        if (active) {
-          setProduct(data ?? null);
-        }
-      } catch (err: unknown) {
+      })
+      .catch((err: unknown) => {
         if (!active) return;
         setProduct(null);
-
-        const axiosErr = err as {
-          response?: { status?: number; data?: { message?: string } };
-        };
-
-        if (axiosErr.response?.status === 404) {
-          setError(axiosErr.response.data?.message || "Product not found");
-        } else {
-          setError("Failed to load product.");
-        }
-      } finally {
+        setError(errorMessages(err).join(", "));
+      })
+      .finally(() => {
         if (active) {
           setLoading(false);
         }
-      }
-    };
-
-    fetchProduct();
+      });
 
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, version]);
 
   if (loading) {
     return <p>Loading...</p>;
@@ -85,7 +67,7 @@ export default function ProductDetailPage() {
     );
   }
 
-  if (!product) {
+  if (!product || String(product.id) !== id) {
     return (
       <div className="space-y-4">
         <Link href="/products" className="text-sm text-blue-700 underline">
@@ -96,23 +78,46 @@ export default function ProductDetailPage() {
     );
   }
 
+
+  const details = [
+  { label: "Name", value: product.name },
+  { label: "Description", value: product.description ?? "No description" },
+  { label: "Price", value: `$${product.price}` },
+  { label: "Stock", value: product.stock },
+  { label: "Category", value: product.category },
+  { label: "Status", value: product.isActive ? "Active" : "Inactive" },
+  { label: "Created", value: new Date(product.createdAt).toLocaleString() },
+  { label: "Updated", value: new Date(product.updatedAt).toLocaleString() },
+];
+
   return (
     <section className="space-y-6">
       <Link href="/products" className="text-sm text-blue-700 underline">
         Back to products
       </Link>
 
-      <div className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-md">
-        <h1 className="text-2xl font-bold">{product.name}</h1>
-        <p><strong>ID:</strong> {product.id}</p>
-        <p><strong>Category:</strong> {product.category}</p>
-        <p><strong>Description:</strong> {product.description ?? "No description"}</p>
-        <p><strong>Price:</strong> ${Number(product.price).toFixed(2)}</p>
-        <p><strong>Stock:</strong> {product.stock}</p>
-        <p><strong>Status:</strong> {product.isActive ? "Active" : "Inactive"}</p>
-        <p><strong>Created At:</strong> {formatDate(product.createdAt.toString())}</p>
-        <p><strong>Updated At:</strong> {formatDate(product.updatedAt.toString())}</p>
+      <h1 className="text-2xl font-bold">{product.name}</h1>
+      <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 ">
+        {(details).map((item) => (
+          <div key={item.label} className="contents">
+            <dt className="font-medium">{item.label}</dt>
+            <dd className="break-words">{String(item.value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className = "flex gap-2">
+        <Link href={`/products/${id}/edit`}>Edit</Link>
+        <ToggleButton product = {product} onChange={setProduct}/>
       </div>
+
+      <PriceStockForm
+        key={`${product.id}-${product.updatedAt}`}
+        product={product}
+        onUpdated={() => setVersion((current) => current + 1)}
+      />
+
+
     </section>
   );
 }

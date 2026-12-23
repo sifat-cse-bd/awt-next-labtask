@@ -54,7 +54,7 @@ export default function HomePage() {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Product Inventory Dashboard</h1>
+        <h1 className="text-3xl font-bold">Product Inventory</h1>
         <p className="mt-1 text-slate-600">
           Track catalog availability, stock counts, and product details at a glance.
         </p>

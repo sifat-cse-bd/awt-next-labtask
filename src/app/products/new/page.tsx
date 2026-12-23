@@ -41,7 +41,6 @@ export default function NewProductPage() {
       await api.post("/products", payload);
 
       router.push("/products");
-      router.refresh();
     } catch (err) {
       console.error(err);
       setErrors(formatBackendError(err));
